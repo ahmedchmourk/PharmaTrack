@@ -65,13 +65,15 @@ def test_each_quality_rule(spark, erp):
 
 
 def test_join_is_as_of_and_keeps_every_row(spark, erp):
-    rows = [reading(m) for m in range(0, 25)]
+    rows = [reading(m) for m in [*range(0, 25), 139, 140]]
     out = {int(r.event_time.replace(tzinfo=timezone.utc).timestamp() - T0) // 60: r
            for r in enrich(bronze(spark, rows), *erp).collect()}
-    assert len(out) == 25
+    assert len(out) == 27
     assert abs(out[9].days_since_maintenance - (1 + 9 / 1440)) < 1e-6    # maintenance à t=10 invisible
     assert out[10].days_since_maintenance == 0
-    assert [out[m].trip_id for m in (7, 8, 12, 19, 20)] == ["trip-1", None, "trip-2", "trip-2", None]
+    assert [out[m].trip_id for m in (7, 8, 12, 19)] == ["trip-1", None, "trip-2", "trip-2"]
+    # trip-2 est en retard (arrivée prévue à 20, non saisie) : rattaché pendant 2 h de plus
+    assert [out[m].trip_id for m in (20, 139, 140)] == ["trip-2", "trip-2", None]
 
 
 def with_features(spark, erp, rows):

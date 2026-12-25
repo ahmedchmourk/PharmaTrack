@@ -51,10 +51,14 @@ def enrich(valid: DataFrame, trucks: DataFrame, maintenance: DataFrame, planning
     intervals = maintenance.select(
         F.col("truck_id").alias("m_truck"), F.col("performed_at").alias("last_maintenance"),
         F.lead("performed_at").over(by_truck).alias("next_maintenance"))
+    # Trajet en retard, arrivée pas encore saisie : il reste en cours jusqu'à 2 h après
+    # l'heure prévue, ou jusqu'au départ suivant.
+    next_departure = F.lead("departure").over(Window.partitionBy("truck_id").orderBy("departure"))
     trips = plannings.select(
         F.col("truck_id").alias("p_truck"), "trip_id", "origin", "destination", "hospital",
         "product", "cargo_value_mad", "driver_id", "departure",
-        F.coalesce("actual_arrival", "planned_arrival").alias("trip_end"))
+        F.coalesce("actual_arrival", F.least(F.col("planned_arrival") + F.expr("INTERVAL 2 HOURS"),
+                                             next_departure)).alias("trip_end"))
     t = valid.withColumn("event_time", F.timestamp_millis("window_start_ms"))
     return (
         t.join(F.broadcast(trucks.select("truck_id", "fridge_model", "fridge_age_years")), "truck_id")

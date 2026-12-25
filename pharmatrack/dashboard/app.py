@@ -192,7 +192,7 @@ def risk_view():
             city, km = nearest_city(r.lat, r.lon)
             km *= 1.25
             state = "déjà en rupture" if r.is_breach else f"score {100 * r.score_risque:.0f}"
-            cargo = f"{r.product}, {number(r.cargo_value_mad)} MAD. " if isinstance(r.product, str) else "À l'arrêt, hors trajet. "
+            cargo = f"{r.product}, {number(r.cargo_value_mad)} MAD. " if isinstance(r.product, str) else "Hors trajet planifié. "
             st.warning(f"**{r.truck_id}** ({state}). {cargo}"
                        f"Site réfrigéré le plus proche : **{CITIES[city][3]}**, {city}, "
                        f"{km:.0f} km (environ {km / SPEED_KMH * 60:.0f} min).", icon="⚠️")
